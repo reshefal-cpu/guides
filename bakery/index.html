@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sweet Crumbs Bakery · Fresh cakes every morning</title>
+<meta name="description" content="Sweet Crumbs is a small neighbourhood bakery. Handmade cakes baked fresh every morning. Pick up in store or local delivery.">
+<meta name="robots" content="index,follow">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,800;1,600&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--cream:#FBF6EF;--choc:#3B2418;--berry:#D6336C;--sand:#EFE4D6}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,system-ui,sans-serif;background:var(--cream);color:var(--choc);line-height:1.5}
+a{color:inherit}
+header{display:flex;align-items:center;justify-content:space-between;padding:22px 6vw}
+.logo{font-family:"Playfair Display",serif;font-weight:800;font-size:28px}
+.logo span{color:var(--berry);font-style:italic}
+nav a{margin-left:26px;text-decoration:none;font-weight:600}
+.btn{display:inline-block;background:var(--berry);color:#fff;text-decoration:none;font-weight:800;padding:14px 26px;border-radius:999px}
+.hero{display:grid;grid-template-columns:1.1fr 1fr;gap:5vw;align-items:center;padding:40px 6vw 70px}
+.hero h1{font-family:"Playfair Display",serif;font-size:clamp(40px,5.6vw,76px);line-height:1.02;font-weight:800}
+.hero h1 em{color:var(--berry)}
+.hero p{font-size:20px;margin:22px 0 30px;max-width:520px}
+.hero img{width:100%;border-radius:28px;box-shadow:0 30px 60px rgba(59,36,24,.18)}
+section{padding:70px 6vw}
+h2{font-family:"Playfair Display",serif;font-size:44px;margin-bottom:28px}
+.cakes{display:grid;grid-template-columns:repeat(4,1fr);gap:22px}
+.cake{background:#fff;border-radius:22px;overflow:hidden;box-shadow:0 14px 30px rgba(59,36,24,.08)}
+.cake img{width:100%;aspect-ratio:1;object-fit:cover;display:block}
+.cake div{padding:16px 18px}
+.cake b{font-size:19px}.cake small{display:block;opacity:.7}
+.about{background:var(--sand);display:grid;grid-template-columns:1fr 1fr;gap:5vw}
+.about p{font-size:19px;margin-bottom:14px}
+.vals{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.vals div{background:#fff;border-radius:18px;padding:22px}
+.vals b{display:block;font-size:18px;margin-bottom:6px}
+footer{padding:40px 6vw;display:flex;justify-content:space-between;flex-wrap:wrap;gap:20px;border-top:1px solid var(--sand)}
+@media(max-width:800px){.hero,.about{grid-template-columns:1fr}.cakes{grid-template-columns:1fr 1fr}.vals{grid-template-columns:1fr}nav{display:none}}
+</style></head><body>
+<header><div class="logo">Sweet <span>Crumbs</span></div><nav><a href="#cakes">Cakes</a><a href="#about">Our story</a><a href="#visit">Visit</a></nav><a class="btn" href="#cakes">Order a cake</a></header>
+<div class="hero">
+  <div><h1>Cakes baked <em>fresh</em> every morning.</h1>
+  <p>A small neighbourhood bakery. Real butter, seasonal fruit, no shortcuts. Pick up in store or get it delivered warm to your door.</p>
+  <a class="btn" href="#cakes">See today's cakes</a></div>
+  <img src="img/hero.jpg" alt="Four handmade cakes from Sweet Crumbs Bakery">
+</div>
+<section id="cakes"><h2>Our cakes</h2>
+<div class="cakes">
+  <div class="cake"><img src="img/choc.jpg" alt="Chocolate drip cake"><div><b>Chocolate drip</b><small>Dark chocolate ganache · from €32</small></div></div>
+  <div class="cake"><img src="img/vanilla.jpg" alt="Vanilla berry cake"><div><b>Vanilla berry</b><small>Fresh berries, light cream · from €28</small></div></div>
+  <div class="cake"><img src="img/redvelvet.jpg" alt="Red velvet cake"><div><b>Red velvet</b><small>Cream cheese frosting · from €34</small></div></div>
+  <div class="cake"><img src="img/lemon.jpg" alt="Lemon cake"><div><b>Lemon sunshine</b><small>Zesty lemon curd · from €30</small></div></div>
+</div></section>
+<section id="about" class="about">
+  <div><h2>Our story</h2><p>Sweet Crumbs started with one oven and a family recipe for chocolate cake. Today we bake every cake by hand, every morning, in small batches.</p><p>We say it simply: good butter, real fruit, and a little extra love on top.</p></div>
+  <div class="vals"><div><b>Baked daily</b>Nothing sits overnight.</div><div><b>Made by hand</b>Small batches, real ingredients.</div><div><b>Made for you</b>Birthdays, weddings, Tuesdays.</div></div>
+</section>
+<footer id="visit"><div><b class="logo" style="font-size:22px">Sweet <span>Crumbs</span></b><br>Open Tue–Sun · 7:00–18:00</div><div>Pick up in store · Local delivery<br>This is a demo website for a video example.</div></footer>
+</body></html>
