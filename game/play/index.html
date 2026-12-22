@@ -1,0 +1,180 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Night Cat · a game made with Claude · Reshef Almog</title><style>*{box-sizing:border-box}body{margin:0;background:#0b0e2e;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Arial,sans-serif;-webkit-user-select:none;user-select:none}
+.w{max-width:900px;margin:0 auto;padding:24px 14px 40px}h1{font-size:26px;margin:0 0 4px}p{margin:0 0 16px;color:#b9bfe8;font-size:16px;line-height:1.4}
+.pad button{border:0;border-radius:12px;background:#2e3459;color:#fff;font-weight:700;height:60px!important;-webkit-touch-callout:none}.pad button:active{background:#4b5388}a{color:#ffd86b}.f{margin:22px 0 0;text-align:center}</style></head><body><div class="w"><h1>Night Cat 🐈</h1><p>The game from the video. Tap Jump or press space to start.</p>
+<div id="vis-container"><h2 class="sr-only">Pixel art rooftop game: a cat with a red scarf jumps between rooftops at night, collects fish, dodges birds and a boss bird every 500 points.</h2>
+<style>.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.pad{display:flex;gap:8px;margin-top:8px}.pad button{flex:1;height:44px;font-size:15px;touch-action:none;user-select:none}</style>
+<canvas id="c" width="640" height="320" tabindex="0" style="width:100%;display:block;border-radius:12px;image-rendering:pixelated;outline:none;touch-action:none;cursor:pointer"></canvas>
+<div class="pad">
+<button id="bl" aria-label="Move left"><span aria-hidden="true">◀︎</span></button>
+<button id="bj" aria-label="Jump"><span aria-hidden="true">▲︎</span> Jump</button>
+<button id="br" aria-label="Move right"><span aria-hidden="true">▶︎</span></button>
+</div>
+<script>(()=>{
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+ctx.imageSmoothingEnabled=false;
+const W=640,H=320;
+const keys={};
+function mk(rows,pal,sc){const c=document.createElement('canvas');c.width=rows[0].length*sc;c.height=rows.length*sc;const g=c.getContext('2d');rows.forEach((r,y)=>{for(let x=0;x<r.length;x++){const k=r[x];if(pal[k]){g.fillStyle=pal[k];g.fillRect(x*sc,y*sc,sc,sc);}}});return c;}
+const catPal={o:'#f2994a',d:'#c9702a',e:'#1b1b2b',p:'#ff8fb1',s:'#e5303f'};
+const top=["......o..o..","......oooo..",".o....oeoe..",".oo...ooopp.","..oosssssooo","..ossdododoo","..oooooooooo"];
+const legsA=["..oo....oo..","..oo....oo.."],legsB=["...oo..oo...","...oo..oo..."],legsJ=["..ooo..ooo..","oo........oo"];
+const catF=[top.concat(legsA),top.concat(legsB),top.concat(legsJ)].map(r=>mk(r,catPal,3));
+const CW=36,CH=27;
+const fishImg=mk(["..ccc...c",".ccccc.cc","cecccccc.",".ccccc.cc","..ccc...c"],{c:'#7fe0ff',e:'#10223a'},3);
+const bPal={w:'#b08cf0',y:'#ffd34d',e:'#111'};
+const bRows=[["..w....w..","..ww..ww..","yewwwwwww.",".wwwwwwww.","..wwwwww.."],["yewwwwwww.",".wwwwwwww.","..wwwwww..","..ww..ww..","..w....w.."]];
+const birdF=bRows.map(r=>mk(r,bPal,3));
+const bossPal={w:'#e0457b',y:'#ffd34d',e:'#fff'};
+const bossF=bRows.map(r=>mk(r,bossPal,6));
+const heartF=mk([".rr.rr.","rrrrrrr","rrrrrrr",".rrrrr.","..rrr..","...r..."],{r:'#ff5470'},3);
+const heartE=mk([".rr.rr.","rrrrrrr","rrrrrrr",".rrrrr.","..rrr..","...r..."],{r:'#3a3f6b'},3);
+const moon=(()=>{const c=document.createElement('canvas');c.width=60;c.height=60;const g=c.getContext('2d');for(let y=-7;y<=7;y++)for(let x=-7;x<=7;x++){if(x*x+y*y<=45){g.fillStyle=((x*7+y*3)%5===0)?'#d9d4a6':'#f4efc8';g.fillRect(30+x*4-2,30+y*4-2,4,4);}}return c;})();
+const LW=1400;
+const sky=(()=>{const c=document.createElement('canvas');c.width=LW;c.height=H;const g=c.getContext('2d');let x=0;while(x<LW){let w=40+Math.floor(Math.random()*50);if(LW-x<90)w=LW-x;const h=50+Math.floor(Math.random()*90);g.fillStyle='#171a45';g.fillRect(x,H-h,w,h);for(let wy=H-h+8;wy<H-8;wy+=14)for(let wx=x+6;wx<x+w-8;wx+=12){g.fillStyle=Math.random()<.12?'#ffd86b':'#222766';g.fillRect(wx,wy,5,6);}x+=w;}return c;})();
+const stars=[];for(let i=0;i<45;i++)stars.push({x:Math.random()*W,y:Math.random()*170,p:Math.random()*6});
+let state='title',cat,roofs,fish,birds,parts,shots,boss,speed,t,dist,fishN,lives,best=0,nextBird,anim,overT=0,nextBoss,bonus,bossN,banner;
+function rnd(a,b){return a+Math.random()*(b-a);}
+function score(){return fishN*10+Math.floor(dist/30)+bonus;}
+function addRoof(){
+const last=roofs[roofs.length-1];
+const gap=last?rnd(55,85)+(speed-3)*7:0;
+const w=rnd(120,230);
+const tp=last?Math.max(185,Math.min(268,last.top+rnd(-50,50))):250;
+const x=last?last.x+last.w+gap:-20;
+roofs.push({x:x,w:w,top:tp,ch:Math.random()<.5?Math.floor(rnd(10,w-40)):-1,s:Math.floor(Math.random()*1000)});
+if(last){fish.push({x:last.x+last.w+gap/2-13,y:Math.min(last.top,tp)-78});}
+const n=Math.floor(Math.random()*4);
+if(n>0){const by=tp-(Math.random()<.6?42:88);for(let i=0;i<n;i++)fish.push({x:x+30+i*36,y:by});}
+}
+function fill(){while(roofs[roofs.length-1].x+roofs[roofs.length-1].w<W+340)addRoof();}
+function reset(){
+speed=3.6;t=0;dist=0;fishN=0;lives=3;anim=0;nextBird=150;nextBoss=500;bonus=0;bossN=0;banner=0;
+roofs=[{x:-20,w:420,top:250,ch:-1,s:7}];fish=[];birds=[];parts=[];shots=[];boss=null;
+cat={x:90,y:250-CH,vy:0,on:true,inv:0};
+fill();
+}
+function hit(){lives--;if(lives<=0){state='over';overT=0;best=Math.max(best,score());}}
+function hurt(){cat.inv=100;cat.vy=-6;cat.on=false;hit();}
+function respawn(){
+const r=roofs.find(r=>r.x+r.w>140)||roofs[0];
+if(r.x>60){const sh=r.x-60;roofs.forEach(q=>q.x-=sh);fish.forEach(f=>f.x-=sh);}
+cat.x=90;cat.y=r.top-CH;cat.vy=0;cat.on=true;cat.inv=120;birds=[];shots=[];fill();
+}
+function spawnBoss(){boss={x:W+80,y:140,t:0,p:0,mode:'in',k:0,life:720,w:0,ty:0};banner=120;nextBird=300;}
+function updBoss(){
+const b=boss;b.t++;b.p+=0.12;
+if(b.mode==='in'){b.x-=3;b.y=140+Math.sin(b.t*.05)*50;if(b.x<=470){b.mode='hover';b.k=0;}}
+else if(b.mode==='hover'){b.k++;b.life--;b.y=140+Math.sin(b.t*.05)*50;if(b.k%70===0)shots.push({x:b.x,y:b.y+20,v:speed+4});if(b.life<=0)b.mode='leave';else if(b.k>200){b.mode='warn';b.w=45;b.ty=cat.y;}}
+else if(b.mode==='warn'){b.w--;if(b.w>12)b.ty=cat.y;b.y+=(b.ty-6-b.y)*0.12;if(b.w<=0)b.mode='dash';}
+else if(b.mode==='dash'){b.x-=12;if(b.x<-90){b.x=W+80;b.mode='in';}}
+else if(b.mode==='leave'){b.x+=4;b.y-=2;if(b.x>W+100){bonus+=50;bossN++;parts.push({x:270,y:120,l:70,txt:'BOSS DOWN +50'});boss=null;shots=[];}}
+}
+function update(){
+t++;speed=Math.min(11,3.6+t/420);dist+=speed;anim+=speed*0.07;
+roofs.forEach(r=>r.x-=speed);fish.forEach(f=>f.x-=speed);
+while(roofs.length&&roofs[0].x+roofs[0].w<-40)roofs.shift();
+fish=fish.filter(f=>f.x>-40);
+fill();
+if(keys.ArrowLeft)cat.x-=2.8;if(keys.ArrowRight)cat.x+=2.8;
+cat.x=Math.max(-10,Math.min(420,cat.x));
+const jh=keys.Space||keys.ArrowUp;
+if(jh&&cat.on){cat.vy=-9.6;cat.on=false;}
+if(!jh&&cat.vy<-4)cat.vy=-4;
+cat.vy+=0.5;
+cat.y+=cat.vy;const nf=cat.y+CH;
+cat.on=false;
+for(const r of roofs){
+const ov=cat.x+CW-6>r.x&&cat.x+6<r.x+r.w;
+if(!ov)continue;
+if(cat.vy>=0&&nf>=r.top&&nf<=r.top+14){cat.y=r.top-CH;cat.vy=0;cat.on=true;}
+else if(nf>r.top+14&&cat.x+CW-6-r.x<speed+8){cat.x=r.x-CW+6;}
+}
+if(cat.inv>0)cat.inv--;
+if(cat.y>H+20||cat.x<-30){hit();if(state==='play')respawn();return;}
+if(!boss&&score()>=nextBoss){spawnBoss();nextBoss+=500;}
+nextBird--;
+if(t>150&&nextBird<=0){
+birds.push({x:W+20,y:rnd(90,240),v:speed+rnd(1.5,3.5),p:Math.random()*6});
+if(speed>5.5&&Math.random()<.35)birds.push({x:W+90,y:rnd(90,240),v:speed+rnd(1.5,3.5),p:Math.random()*6});
+nextBird=Math.max(30,105-speed*8)+rnd(0,45)+(boss?120:0);}
+for(const b of birds){b.x-=b.v;b.p+=0.1;b.yy=b.y+Math.sin(b.p*1.2)*16;}
+birds=birds.filter(b=>b.x>-50);
+if(boss)updBoss();
+for(const s of shots)s.x-=s.v;
+shots=shots.filter(s=>s.x>-30);
+for(const f of fish){if(!f.got&&f.x+27>cat.x+4&&f.x<cat.x+CW-4&&f.y+15>cat.y+2&&f.y<cat.y+CH){f.got=true;fishN++;parts.push({x:f.x,y:f.y,l:40,txt:'+10'});}}
+fish=fish.filter(f=>!f.got);
+parts.forEach(p=>{p.y-=1;p.l--;});parts=parts.filter(p=>p.l>0);
+if(banner>0)banner--;
+if(cat.inv===0){
+for(const b of birds){if(b.x+26>cat.x+6&&b.x+4<cat.x+CW-4&&b.yy+12>cat.y+3&&b.yy+3<cat.y+CH){hurt();return;}}
+for(const s of shots){if(s.x+20>cat.x+6&&s.x<cat.x+CW-4&&s.y+8>cat.y+3&&s.y<cat.y+CH){s.x=-99;hurt();return;}}
+if(boss&&boss.mode!=='leave'&&boss.x+54>cat.x+6&&boss.x+6<cat.x+CW-4&&boss.y+26>cat.y+3&&boss.y+4<cat.y+CH){hurt();return;}
+}
+}
+function draw(){
+ctx.fillStyle='#0b0e2e';ctx.fillRect(0,0,W,H);
+ctx.fillStyle='#10143c';ctx.fillRect(0,100,W,220);
+ctx.fillStyle='#161a4a';ctx.fillRect(0,180,W,140);
+const now=performance.now()/400;
+stars.forEach(s=>{if(Math.sin(now+s.p)>-0.3){ctx.fillStyle='#fff';ctx.fillRect(Math.round((s.x-dist*0.03%W+W)%W),Math.round(s.y),2,2);}});
+ctx.drawImage(moon,500,20);
+const off=Math.floor((dist*0.25)%LW);
+ctx.drawImage(sky,-off,0);ctx.drawImage(sky,LW-off,0);
+for(const r of roofs){
+const x=Math.round(r.x),tp=Math.round(r.top);
+ctx.fillStyle='#232846';ctx.fillRect(x,tp,Math.round(r.w),H-tp);
+ctx.fillStyle='#3a4170';ctx.fillRect(x-4,tp,Math.round(r.w)+8,6);
+ctx.fillStyle='#2e3459';ctx.fillRect(x-4,tp+6,Math.round(r.w)+8,3);
+if(r.ch>=0){ctx.fillStyle='#3a4170';ctx.fillRect(x+r.ch,tp-22,14,22);ctx.fillStyle='#4b5388';ctx.fillRect(x+r.ch-2,tp-26,18,5);}
+let i=0;for(let wy=tp+24;wy<H-14;wy+=30)for(let wx=x+14;wx<x+r.w-26;wx+=30){i++;const h=((r.s*31+i*17)%10);ctx.fillStyle=h<4?'#ffd86b':'#151937';ctx.fillRect(wx,wy,14,16);}
+}
+for(const f of fish)ctx.drawImage(fishImg,Math.round(f.x),Math.round(f.y+Math.sin(now*3+f.x*0.05)*2));
+for(const b of birds)ctx.drawImage(birdF[Math.floor(b.p*1.6)%2],Math.round(b.x),Math.round(b.yy));
+for(const s of shots){ctx.fillStyle='#ff6b6b';ctx.fillRect(Math.round(s.x),Math.round(s.y),20,6);ctx.fillStyle='#ffd34d';ctx.fillRect(Math.round(s.x)+14,Math.round(s.y)+1,6,4);}
+if(boss){
+if(boss.mode==='warn'&&Math.floor(boss.w/4)%2){ctx.fillStyle='rgba(255,60,80,0.28)';ctx.fillRect(0,Math.round(boss.y)+6,W,22);}
+ctx.drawImage(bossF[Math.floor(boss.p*1.6)%2],Math.round(boss.x),Math.round(boss.y));
+}
+const fr=!cat.on?2:Math.floor(anim)%2;
+if(!(cat.inv>0&&Math.floor(cat.inv/4)%2))ctx.drawImage(catF[fr],Math.round(cat.x),Math.round(cat.y));
+ctx.font='bold 14px monospace';ctx.textAlign='center';ctx.fillStyle='#ffd86b';
+parts.forEach(p=>ctx.fillText(p.txt,Math.round(p.x+10),Math.round(p.y)));
+ctx.textAlign='left';ctx.fillStyle='#fff';ctx.font='bold 18px monospace';
+ctx.fillText('SCORE '+String(score()).padStart(4,'0'),14,28);
+ctx.font='12px monospace';ctx.fillStyle='#9aa0d8';ctx.fillText('SPEED x'+(speed/3).toFixed(1)+'   BEST '+best+'   BOSS AT '+nextBoss,14,46);
+for(let i=0;i<3;i++)ctx.drawImage(i<lives?heartF:heartE,W-30-i*26,12);
+if(boss&&boss.mode!=='leave'){ctx.fillStyle='#3a1630';ctx.fillRect(W/2-80,58,160,8);ctx.fillStyle='#e0457b';ctx.fillRect(W/2-80,58,Math.max(0,160*boss.life/720),8);ctx.fillStyle='#fff';ctx.font='bold 11px monospace';ctx.textAlign='center';ctx.fillText('BOSS BIRD',W/2,54);}
+if(banner>0&&Math.floor(banner/8)%2){ctx.textAlign='center';ctx.fillStyle='#ff5470';ctx.font='bold 34px monospace';ctx.fillText('BOSS BIRD!',W/2,110);}
+if(state!=='play'){
+ctx.fillStyle='rgba(6,8,28,0.62)';ctx.fillRect(0,0,W,H);
+ctx.textAlign='center';ctx.fillStyle='#ffb86b';ctx.font='bold 36px monospace';
+ctx.fillText(state==='title'?'NIGHT CAT':'GAME OVER',W/2,118);
+ctx.fillStyle='#fff';ctx.font='bold 16px monospace';
+if(state==='over')ctx.fillText('Score '+score()+'   Fish '+fishN+'   Bosses '+bossN,W/2,150);
+ctx.fillText(state==='title'||overT>40?'Press SPACE to '+(state==='title'?'start':'play again'):'...',W/2,186);
+ctx.fillStyle='#9aa0d8';ctx.font='13px monospace';
+ctx.fillText('Left/Right move   Space jump   boss bird every 500 points',W/2,216);
+}
+}
+function startGame(){if(state==='title'||(state==='over'&&overT>40)){reset();state='play';}}
+function kd(e){
+if(['Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code)){e.preventDefault();keys[e.code]=true;if(e.code==='Space'||e.code==='ArrowUp')startGame();}
+}
+function ku(e){if(['Space','ArrowLeft','ArrowRight','ArrowUp'].includes(e.code))keys[e.code]=false;}
+window.addEventListener('keydown',kd);window.addEventListener('keyup',ku);
+cv.addEventListener('pointerdown',()=>{cv.focus();startGame();});
+function hold(id,code){const b=document.getElementById(id);b.addEventListener('pointerdown',e=>{e.preventDefault();keys[code]=true;if(code==='Space')startGame();});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>{keys[code]=false;}));}
+hold('bl','ArrowLeft');hold('br','ArrowRight');hold('bj','Space');
+window.addEventListener('blur',()=>{for(const k in keys)keys[k]=false;});
+reset();
+let last=0,acc=0;
+function loop(ts){
+if(!last)last=ts;acc+=Math.min(100,ts-last);last=ts;
+while(acc>=16.667){if(state==='play')update();else if(state==='over')overT++;acc-=16.667;}
+draw();requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+try{cv.focus();}catch(e){}
+})();</script></div>
+<p class="f">Made with Claude, one message at a time.<br><a href="../">Make your own game</a></p></div></body></html>
